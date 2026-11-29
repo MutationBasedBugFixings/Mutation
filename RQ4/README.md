@@ -1,54 +1,32 @@
-# RQ4 reproducible 92-bug sample
+# RQ4: Reproducible 100-bug operator-stratified sample
 
-This directory contains the sampling script for the RQ4 dynamic-validation cohort.
+This is a **new sampling analysis**, not a reconstruction of the historical 92-bug study. It is suitable for publishing as a transparent sampling/evidence artifact; it does not establish a repair success rate or resolve the original Table 9 outcome claim.
 
-## Important population definition
+## Sampling
+The sampling frame contains 542 non-Chart Java bugs with strict operator mappings and matching project/bug identities in the archived MAJOR summary inventory. It is derived from the 726 matching identities in the previous reconciliation; 184 non-strict/unmapped identities are excluded. The archive contains multiple experimental versions, so a matching summary establishes record availability, not execution success or membership in the final historical 807-bug run. Inference is limited to this restricted frame, which may exhibit availability/selection bias.
 
-The RQ4 population is the 809 non-Chart Defects4J bugs: 835 original records minus 26 Chart bugs whose buggy revisions could not be retrieved. Do not substitute the RQ5 `strict_eligible` subset for this RQ4 population.
+Assign one mutually exclusive stratum using the first matching family in the predetermined order CI, MCR, MRV, LOR, VA, ROR; assign remaining mapped bugs to Others. Preserve the full family set in the CSV. This priority rule is a new design decision, not a recovered historical rule. Allocate 100 slots proportionally by largest remainder (alphabetical tie-break). Within each stratum, sort by project and numeric bug ID, then sample without replacement with Python random.Random(20260322), traversing strata alphabetically. No patch outcomes are used in sampling. All 100 sample IDs are unique, cover 16 projects, and have archived mutation-summary records.
 
-## Why the script requires a separate assignment file
+## Files and reproduction
+- `data/sampling_frame.csv`: minimal frame needed to reproduce sampling, not the entire Defects4J dataset.
+- `data/stratified_sample_100.csv`: selected bugs and operator strata; outcome fields remain unverified.
+- `scripts/stratified_sampling.py`: deterministic sample generation.
+- `scripts/extract_evidence.py`: extract sampled records from the two original user-provided archives.
+- `evidence/archived_records.csv`: 1,021 source-linked rows, including mutation summaries, candidate summaries and archived APR claims; identical rows at the same source path and row position across archives are retained only once. Different paths and run values are retained separately, not summed.
+- `results/sample_evidence_status.csv`: per-bug evidence availability, not a repair outcome table.
+- `results/sample_summary.csv`: stratum-level evidence availability.
 
-`cleaned_bug_operator_sets.csv` is an RQ5-derived mapping source. Its operator fields can contain multiple syntactic operators and do not, by themselves, establish the single RQ4 operator stratum used in the manuscript's sample table. The script therefore refuses to select an arbitrary first operator.
+Run from this directory with Python 3 (standard library only):
 
-Prepare `data/rq4_operator_assignments.csv` with exactly one reviewed row for each of the 809 non-Chart bugs:
-
-```csv
-project,bug_id,rq4_operator
-Lang,Lang1,CI
-...
+```sh
+python scripts/stratified_sampling.py data/sampling_frame.csv --output data/stratified_sample_100.csv --seed 20260322
+python scripts/extract_evidence.py /path/to/RQ4_Final_Evidence.zip /path/to/RQ4_actual_results.zip
 ```
+The second command requires the original archives; the extracted rows are included so evidence can be inspected without them. Source archive names, entry paths, row numbers and SHA-256 hashes of original CSV contents are retained. Original archives are not bundled.
 
-Allowed `rq4_operator` values: `CI`, `MCR`, `MRV`, `LOR`, `VA`, `ROR`, `Others`.
+## Plausible patches versus mutation survival
+A plausible repair is a mutation-generated patch applied to the buggy revision that passes the originally failing tests and the full regression suite. If only regression tests were evaluated, report regression-test passing instead, unless the regression suite includes the triggering tests. A surviving mutant (LIVE) alone is insufficient. Semantic correctness is a separate criterion and is not claimed here.
 
-For composite/multi-operator fixes, assign the RQ4 stratum using the same documented annotation rule used in the RQ1/RQ4 analysis. Do not infer it from column order.
+For the 100 sampled bugs, 12 have archived APR count rows and 8 have archived patch-evaluation rows (20 distinct bugs total). Six Time bugs have archived PASS records, but the mutation-generated origin of the `.diff` files and exact suite coverage are not established. Two JxPath bugs have patch-application failures, which do not establish that all candidate patches failed. Thus no per-bug plausible repair success/failure can be established independently for the complete sample. Unknown is not zero. No experiment was run and no outcome was imputed.
 
-## Inputs
-
-- `transparency/defects4j.csv`: original Defects4J population (must contain project and bug ID columns).
-- `RQ4/data/cleaned_bug_operator_sets.csv`: RQ5-derived operator mapping source, used for traceability/reconciliation.
-- `RQ4/data/rq4_operator_assignments.csv`: reviewed RQ4 semantic/operator-stratum assignment for all 809 bugs.
-
-## Run
-
-From the repository root:
-
-```bash
-python RQ4/scripts/reconstruct_sample.py \
-  --population transparency/defects4j.csv \
-  --mapping RQ4/data/cleaned_bug_operator_sets.csv \
-  --assignments RQ4/data/rq4_operator_assignments.csv \
-  --outdir RQ4/sampling \
-  --seed 20261126
-```
-
-The script validates that the population contains exactly 809 unique non-Chart bugs and that all 809 have one reviewed RQ4 stratum. It then selects 92 bugs without replacement, using the manuscript's operator quotas and proportional allocation across projects within each operator stratum.
-
-## Outputs
-
-- `sample_92.csv`
-- `project_operator_allocation.csv`
-- `operator_strata_audit.csv`
-- `population_reconciliation.csv`
-- `sampling_provenance.csv`
-
-The sample is reproducible for the same inputs, script version, and seed. The script intentionally stops rather than emitting a misleading final sample if the population or assignments are incomplete.
+Do not reuse the historical 53/92 count, describe this sample as historical, or claim that this artifact reproduces the final 807-bug run. Any repair effectiveness table requires actual bug-level outcomes with provenance and a consistent validation protocol.
