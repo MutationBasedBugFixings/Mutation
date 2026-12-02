@@ -13,8 +13,9 @@ The sample is allocated proportionally across projects and then proportionally a
 From repository root:
 
 ```bash
-python -m pip install -r RQ4/sampling/requirements.txt
-python RQ4/scripts/reconstruct_sample.py
+python -m pip install -r "results/Manual Validation Samples/sampling/requirements.txt"
+
+python "results/Manual Validation Samples/scripts/reconstruct_sample.py"
 ```
 
 Tested with Python 3.13.5 and NumPy 2.3.5. The script does not overwrite the released `sample_92.csv`. It generates `sample_92_regenerated.csv` and `reproduction_audit.json`, and fails if any released record or allocation record differs. It uses the frozen population and does not require missing external assignment or mapping files. All 92 complete CSV records and all allocation records were reproduced successfully.
